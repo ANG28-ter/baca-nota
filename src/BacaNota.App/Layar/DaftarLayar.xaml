@@ -1,0 +1,75 @@
+<UserControl x:Class="BacaNota.App.Layar.DaftarLayar"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <DockPanel Margin="28,22">
+    <TextBlock DockPanel.Dock="Top" Text="Daftar nota" Style="{StaticResource Judul1}" Margin="0,0,0,16" />
+    <Grid DockPanel.Dock="Top" Margin="0,0,0,14">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition /><ColumnDefinition Width="170" /><ColumnDefinition Width="150" /><ColumnDefinition Width="150" />
+      </Grid.ColumnDefinitions>
+      <StackPanel>
+        <TextBlock Text="Cari toko atau barang" Style="{StaticResource Label}" Margin="0,0,0,4" />
+        <TextBox x:Name="Cari" Style="{StaticResource IsianKotak}" TextChanged="SaringanBerubah" AutomationProperties.Name="Cari toko atau barang" />
+      </StackPanel>
+      <StackPanel Grid.Column="1" Margin="12,0,0,0">
+        <TextBlock Text="Status" Style="{StaticResource Label}" Margin="0,0,0,4" />
+        <ComboBox x:Name="Status" SelectedIndex="0" SelectionChanged="SaringanBerubah" AutomationProperties.Name="Status">
+          <ComboBoxItem Content="Semua" /><ComboBoxItem Content="Baru" /><ComboBoxItem Content="Perlu review" /><ComboBoxItem Content="Selesai" />
+        </ComboBox>
+      </StackPanel>
+      <StackPanel Grid.Column="2" Margin="12,0,0,0">
+        <TextBlock Text="Dari tanggal" Style="{StaticResource Label}" Margin="0,0,0,4" />
+        <DatePicker x:Name="Dari" SelectedDateChanged="SaringanBerubah" Background="{StaticResource Kertas}" AutomationProperties.Name="Dari tanggal" />
+      </StackPanel>
+      <StackPanel Grid.Column="3" Margin="12,0,0,0">
+        <TextBlock Text="Sampai tanggal" Style="{StaticResource Label}" Margin="0,0,0,4" />
+        <DatePicker x:Name="Sampai" SelectedDateChanged="SaringanBerubah" Background="{StaticResource Kertas}" AutomationProperties.Name="Sampai tanggal" />
+      </StackPanel>
+    </Grid>
+    <TextBlock x:Name="Jumlah" DockPanel.Dock="Bottom" Style="{StaticResource Label}" Margin="2,10,0,0" />
+    <Border Style="{StaticResource Lembar}" Padding="0">
+      <Grid>
+        <ListBox x:Name="Daftar" Foreground="{StaticResource Tinta}" BorderThickness="0" Background="Transparent" HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                 VirtualizingPanel.VirtualizationMode="Recycling" MouseDoubleClick="KlikGanda" KeyDown="TombolDitekan" AutomationProperties.Name="Daftar nota">
+          <ListBox.ItemContainerStyle>
+            <Style TargetType="ListBoxItem">
+              <Setter Property="Padding" Value="0" />
+              <Setter Property="AutomationProperties.Name" Value="{Binding Sebutan}" />
+              <Setter Property="Template">
+                <Setter.Value>
+                  <ControlTemplate TargetType="ListBoxItem">
+                    <Border x:Name="Kotak" BorderBrush="{StaticResource Garis}" BorderThickness="0,0,0,1" Background="Transparent"><ContentPresenter /></Border>
+                    <ControlTemplate.Triggers>
+                      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Kotak" Property="Background" Value="#F2F5FC" /></Trigger>
+                      <Trigger Property="IsSelected" Value="True"><Setter TargetName="Kotak" Property="Background" Value="#DFE8FA" /></Trigger>
+                    </ControlTemplate.Triggers>
+                  </ControlTemplate>
+                </Setter.Value>
+              </Setter>
+            </Style>
+          </ListBox.ItemContainerStyle>
+          <ListBox.ItemTemplate>
+            <DataTemplate>
+              <Grid Margin="16,0">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="112" /><ColumnDefinition /><ColumnDefinition Width="116" /><ColumnDefinition Width="130" /><ColumnDefinition Width="76" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding Tanggal}" VerticalAlignment="Center" FontFamily="{StaticResource HurufCetak}" Padding="0,3,0,0" />
+                <StackPanel Grid.Column="1" Margin="0,10">
+                  <TextBlock Text="{Binding Toko}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                  <TextBlock Text="{Binding Rincian}" Style="{StaticResource Label}" TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <Border Grid.Column="2" Background="{Binding Status, Converter={StaticResource WarnaStatus}}" BorderBrush="{StaticResource Garis}" BorderThickness="1" Padding="8,3" HorizontalAlignment="Left" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding NamaStatus}" FontSize="12.5" />
+                </Border>
+                <TextBlock Grid.Column="3" Text="{Binding Total}" Style="{StaticResource AngkaTeks}" FontSize="16" VerticalAlignment="Center" />
+                <Button Grid.Column="4" Style="{StaticResource TombolTeks}" Content="Buka" HorizontalAlignment="Right" Click="KlikBuka" />
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+        <TextBlock x:Name="Kosong" TextWrapping="Wrap" TextAlignment="Center" LineHeight="23" MaxWidth="380" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" />
+      </Grid>
+    </Border>
+  </DockPanel>
+</UserControl>

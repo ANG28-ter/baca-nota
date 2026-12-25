@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>BacaNota</AssemblyName>
+    <RootNamespace>BacaNota.App</RootNamespace>
+    <ApplicationIcon>ikon.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- Hemat RAM di PC spesifikasi rendah -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <TieredPGO>false</TieredPGO>
+  </PropertyGroup>
+  <ItemGroup><Resource Include="ikon.ico" /></ItemGroup>
+  <ItemGroup><ProjectReference Include="..\BacaNota.Core\BacaNota.Core.csproj" /></ItemGroup>
+  <!-- Pembaca video FFmpeg (30 MB) dan alat dump .NET tidak dipakai aplikasi ini -->
+  <Target Name="BuangYangTidakDipakai" AfterTargets="ComputeResolvedFilesToPublishList">
+    <ItemGroup>
+      <_Buang Include="@(ResolvedFileToPublish)" Condition="$([System.String]::Copy('%(Filename)').StartsWith('opencv_videoio_ffmpeg')) or '%(Filename)' == 'createdump'" />
+      <ResolvedFileToPublish Remove="@(_Buang)" />
+    </ItemGroup>
+  </Target>
+</Project>

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <EmbeddedResource Include="Ekstraksi\kosakata.txt" LogicalName="kosakata.txt" />
+    <PackageReference Include="ClosedXML" Version="0.105.1" />
+    <PackageReference Include="CsvHelper" Version="34.1.0" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.16" />
+    <PackageReference Include="OpenCvSharp4" Version="4.14.0.20261127" />
+    <PackageReference Include="OpenCvSharp4.runtime.win" Version="4.14.0.20261127" />
+    <!-- Target bawaan paket hanya menyalin model ke proyek ini; Content di bawah meneruskannya ke App, Evaluasi, dan Tests. -->
+    <PackageReference Include="RapidOcrNet" Version="4.2.0" ExcludeAssets="build" GeneratePathProperty="true" />
+    <Content Include="$(PkgRapidOcrNet)\models\v5\*" Link="models\v5\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- en_PP-OCRv5_mobile_rec dari PaddlePaddle (Apache 2.0), pengenal kedua untuk tulisan tangan -->
+    <Content Include="models\tulisan\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

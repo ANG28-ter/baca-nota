@@ -1,0 +1,4 @@
+en_PP-OCRv5_rec_mobile.onnx dan en_dict.txt
+Asal    : https://huggingface.co/PaddlePaddle/en_PP-OCRv5_mobile_rec_onnx (PaddleOCR, PaddlePaddle Authors)
+Lisensi : Apache License 2.0, https://www.apache.org/licenses/LICENSE-2.0
+Berkas model tidak diubah. Daftar hurufnya disalin dari inference.yml ke satu huruf per baris.

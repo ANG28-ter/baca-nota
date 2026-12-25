@@ -1,0 +1,42 @@
+<UserControl x:Class="BacaNota.App.Layar.CadanganLayar"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ScrollViewer VerticalScrollBarVisibility="Auto" Focusable="False">
+    <StackPanel Margin="28,22" MaxWidth="820" HorizontalAlignment="Left">
+      <TextBlock Text="Ekspor dan cadangan" Style="{StaticResource Judul1}" Margin="0,0,0,16" />
+      <Border Style="{StaticResource Lembar}">
+        <StackPanel>
+          <TextBlock Text="Ekspor ke Excel" Style="{StaticResource Judul2}" />
+          <TextBlock Text="Semua nota dalam rentang tanggal ini ditulis ke satu berkas, satu baris untuk setiap barang." Style="{StaticResource Keterangan}" Margin="0,2,0,14" />
+          <StackPanel Orientation="Horizontal">
+            <StackPanel Width="160">
+              <TextBlock Text="Dari tanggal" Style="{StaticResource Label}" Margin="0,0,0,4" />
+              <DatePicker x:Name="Dari" SelectedDateChanged="RentangBerubah" AutomationProperties.Name="Dari tanggal" />
+            </StackPanel>
+            <StackPanel Width="160" Margin="12,0,0,0">
+              <TextBlock Text="Sampai tanggal" Style="{StaticResource Label}" Margin="0,0,0,4" />
+              <DatePicker x:Name="Sampai" SelectedDateChanged="RentangBerubah" AutomationProperties.Name="Sampai tanggal" />
+            </StackPanel>
+          </StackPanel>
+          <TextBlock x:Name="IsiRentang" Style="{StaticResource Label}" Margin="0,10,0,14" />
+          <StackPanel Orientation="Horizontal">
+            <Button x:Name="TombolXlsx" Style="{StaticResource TombolUtama}" Content="Ekspor XLSX" Click="EksporXlsx" />
+            <Button x:Name="TombolCsv" Content="Ekspor CSV" Margin="8,0,0,0" Click="EksporCsv" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+      <Border Style="{StaticResource Lembar}" Margin="0,16,0,0">
+        <StackPanel>
+          <TextBlock Text="Cadangan data" Style="{StaticResource Judul2}" />
+          <TextBlock Text="Cadangan berisi semua nota dan foto dalam satu berkas ZIP. Simpan salinannya di flashdisk, supaya data tetap ada kalau komputer ini rusak." Style="{StaticResource Keterangan}" Margin="0,2,0,8" />
+          <TextBlock x:Name="TeksTerakhir" Margin="0,0,0,14" />
+          <StackPanel Orientation="Horizontal">
+            <Button x:Name="TombolCadangkan" Style="{StaticResource TombolUtama}" Content="Buat cadangan" Click="BuatCadangan" />
+            <Button x:Name="TombolPulihkan" Content="Pulihkan dari cadangan" Margin="8,0,0,0" Click="Pulihkan" />
+            <Button Style="{StaticResource TombolTeks}" Content="Buka folder data" Margin="8,0,0,0" Click="BukaFolder" />
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </StackPanel>
+  </ScrollViewer>
+</UserControl>

@@ -1,0 +1,32 @@
+namespace BacaNota.Core;
+
+/// <summary>Satu potongan teks dari OCR. Y adalah titik tengah vertikal; Kemiringan adalah dy/dx sisi atasnya.</summary>
+public sealed record KotakTeks(string Teks, double X0, double X1, double Y, double Tinggi, double Kemiringan, double Yakin);
+
+public sealed record Baris(IReadOnlyList<KotakTeks> Kotak)
+{
+    public string Teks { get; } = string.Join(' ', Kotak.SelectMany(k => k.Teks.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)));
+    /// <summary>Teks yang kata-katanya sudah dibetulkan memakai kosakata nota.</summary>
+    public string TeksBaku { get; } = string.Join(' ', Kotak.SelectMany(k => Kosakata.Betulkan(k.Teks, k.Yakin).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)));
+    public double Yakin { get; } = Kotak.Count == 0 ? 0 : Kotak.Min(k => k.Yakin);
+    public double Tinggi { get; } = Kotak.Count == 0 ? 0 : Kotak.Max(k => k.Tinggi);
+
+    public static Baris Dari(string teks, double yakin = 0.99, double tinggi = 20) =>
+        new([new KotakTeks(teks, 0, 100, 0, tinggi, 0, yakin)]);
+}
+
+public sealed record ItemHasil(string Nama, decimal Jumlah, long HargaSatuan, long Subtotal, bool Ragu);
+
+public sealed class HasilEkstraksi
+{
+    public DateOnly? Tanggal { get; set; }
+    public string? NamaToko { get; set; }
+    public List<ItemHasil> Item { get; set; } = [];
+    public long Penyesuaian { get; set; }
+    public long? Total { get; set; }
+    public bool RaguTanggal { get; set; }
+    public bool RaguToko { get; set; }
+    public bool RaguTotal { get; set; }
+    /// <summary>Nota tidak memuat baris total, jadi totalnya dijumlahkan dari barang.</summary>
+    public bool TotalDihitung { get; set; }
+}

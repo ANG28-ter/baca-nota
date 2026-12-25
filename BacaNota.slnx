@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/BacaNota.App/BacaNota.App.csproj" />
+    <Project Path="src/BacaNota.Core/BacaNota.Core.csproj" />
+    <Project Path="src/BacaNota.Evaluasi/BacaNota.Evaluasi.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/BacaNota.Tests/BacaNota.Tests.csproj" />
+  </Folder>
+</Solution>

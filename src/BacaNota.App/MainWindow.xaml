@@ -1,0 +1,28 @@
+<Window x:Class="BacaNota.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Baca Nota" Icon="ikon.ico" Style="{StaticResource Jendela}"
+        Width="1240" Height="760" MinWidth="980" MinHeight="620" WindowStartupLocation="CenterScreen">
+  <Grid>
+    <Grid.ColumnDefinitions>
+      <ColumnDefinition Width="208" />
+      <ColumnDefinition />
+    </Grid.ColumnDefinitions>
+    <DockPanel Background="{StaticResource Pulpen}">
+      <TextBlock DockPanel.Dock="Top" Text="Baca Nota" Foreground="White" Style="{StaticResource Judul1}" Margin="20,22,20,20" />
+      <StackPanel x:Name="Menu">
+        <RadioButton Style="{StaticResource Menu}" Content="Foto nota" Tag="foto" Checked="PilihMenu" Click="KlikMenu" />
+        <RadioButton Style="{StaticResource Menu}" Content="Daftar nota" Tag="daftar" Checked="PilihMenu" Click="KlikMenu" />
+        <RadioButton Style="{StaticResource Menu}" Content="Laporan" Tag="laporan" Checked="PilihMenu" Click="KlikMenu" />
+        <RadioButton Style="{StaticResource Menu}" Content="Kategori" Tag="kategori" Checked="PilihMenu" Click="KlikMenu" />
+        <RadioButton Style="{StaticResource Menu}" Content="Ekspor dan cadangan" Tag="cadangan" Checked="PilihMenu" Click="KlikMenu" />
+        <RadioButton Style="{StaticResource Menu}" Content="Pengaturan" Tag="pengaturan" Checked="PilihMenu" Click="KlikMenu" />
+      </StackPanel>
+    </DockPanel>
+    <ContentControl x:Name="Isi" Grid.Column="1" Focusable="False" />
+    <Border x:Name="Kabar" Grid.Column="1" VerticalAlignment="Bottom" HorizontalAlignment="Center" Margin="0,0,0,20"
+            Background="{StaticResource Tinta}" CornerRadius="3" Padding="18,10" Visibility="Collapsed">
+      <TextBlock x:Name="TeksKabar" Foreground="White" AutomationProperties.LiveSetting="Polite" />
+    </Border>
+  </Grid>
+</Window>

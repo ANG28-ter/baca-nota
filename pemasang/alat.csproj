@@ -1,0 +1,5 @@
+<!-- Hanya untuk mengunduh kompilator Inno Setup ke cache NuGet; tidak menghasilkan program. -->
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework></PropertyGroup>
+  <ItemGroup><PackageDownload Include="Tools.InnoSetup" Version="[7.1.1]" /></ItemGroup>
+</Project>
