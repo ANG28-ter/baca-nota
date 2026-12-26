@@ -8,7 +8,7 @@ Aplikasi Windows untuk mencatat nota belanja usaha kuliner kecil. Foto notanya d
 
 ## Memasang
 
-Jalankan `dist\BacaNota-0.1.4-pasang.exe` di Windows 10 (1809 ke atas) atau Windows 11 64-bit. Tidak perlu akun administrator dan tidak perlu memasang .NET.
+Jalankan `dist\BacaNota-0.1.5-pasang.exe` di Windows 10 (1809 ke atas) atau Windows 11 64-bit. Tidak perlu akun administrator dan tidak perlu memasang .NET.
 
 Pemasangnya belum ditandatangani secara digital, jadi Windows bisa menampilkan "Windows protected your PC". Pilih **More info**, lalu **Run anyway**.
 

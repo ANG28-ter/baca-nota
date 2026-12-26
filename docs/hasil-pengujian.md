@@ -1,23 +1,23 @@
-# Hasil pengujian versi 0.1.4
+# Hasil pengujian versi 0.1.5
 
-Diuji 25 Desember 2026 di laptop pengembangan: Ryzen 5 5600H, RAM 16 GB, Windows 11. **Ini bukan PC spesifikasi rendah yang menjadi target**, jadi angka waktu di bawah belum membuktikan target PRD.
+Diuji 25 dan 26 Desember 2026 di laptop pengembangan: Ryzen 5 5600H, RAM 16 GB, Windows 11. **Ini bukan PC spesifikasi rendah yang menjadi target**, jadi angka waktu di bawah belum membuktikan target PRD.
 
 ## Akurasi baseline
 
 50 foto struk dari CORD v2 (bagian test, nomor 50–99). Kumpulan ini tidak dipakai untuk menulis atau menyetel pembaca nota, tetapi sudah diukur sekali di setiap versi.
 
-| Ukuran | 0.1.0 | 0.1.1 | 0.1.2 sampai 0.1.4 |
-| --- | --- | --- | --- |
-| Total benar | 40/48 (83%) | 42/48 (88%) | 42/48 (88%) |
-| Item ditemukan | 101/113 (89%) | 98/113 (87%) | 99/113 (88%) |
-| Item yang dibaca memang benar | 101/127 (80%) | 98/123 (80%) | 99/123 (80%) |
-| Banyaknya benar, dari item yang ditemukan | 86/95 (91%) | 85/93 (91%) | 86/94 (91%) |
-| Nota yang ditandai perlu diperiksa | 30/50 (60%) | 29/50 (58%) | 29/50 (58%) |
-| **Total salah tanpa tanda** | **1/50 (2%)** | **0/50** | **0/50** |
-| Banyaknya salah tanpa tanda | 7/95 (7%) | 7/93 (8%) | 7/94 (7%) |
-| Tepi nota ditemukan | 19/50 (38%) | 19/50 (38%) | 19/50 (38%) |
+| Ukuran | 0.1.0 | 0.1.1 | 0.1.2 sampai 0.1.4 | 0.1.5 |
+| --- | --- | --- | --- | --- |
+| Total benar | 40/48 (83%) | 42/48 (88%) | 42/48 (88%) | 43/48 (90%) |
+| Item ditemukan | 101/113 (89%) | 98/113 (87%) | 99/113 (88%) | 99/113 (88%) |
+| Item yang dibaca memang benar | 101/127 (80%) | 98/123 (80%) | 99/123 (80%) | 99/123 (80%) |
+| Banyaknya benar, dari item yang ditemukan | 86/95 (91%) | 85/93 (91%) | 86/94 (91%) | 86/94 (91%) |
+| Nota yang ditandai perlu diperiksa | 30/50 (60%) | 29/50 (58%) | 29/50 (58%) | 29/50 (58%) |
+| **Total salah tanpa tanda** | **1/50 (2%)** | **0/50** | **0/50** | **0/50** |
+| Banyaknya salah tanpa tanda | 7/95 (7%) | 7/93 (8%) | 7/94 (7%) | 7/94 (7%) |
+| Tepi nota ditemukan | 19/50 (38%) | 19/50 (38%) | 19/50 (38%) | 19/50 (38%) |
 
-Pada nota yang dipakai menyetel parser, total yang benar mencapai 46/48. Selisihnya dengan 42/48 menunjukkan parser sebagian terbiasa dengan data penyetelan, jadi pakailah angka di tabel.
+Pada nota yang dipakai menyetel parser, total yang benar mencapai 46/48. Selisihnya dengan 43/48 menunjukkan parser sebagian terbiasa dengan data penyetelan, jadi pakailah angka di tabel.
 
 Kalau tepi nota tidak ditemukan, foto dibaca tanpa diluruskan. Banyak foto CORD memang terpotong atau tepinya tidak kontras. Nota di atas alas gelap dengan kamera tetap seharusnya lebih mudah, tetapi itu belum diukur.
 
@@ -42,6 +42,23 @@ Pada separuh yang dipakai menyusun aturan, hasil 0.1.2 adalah tanggal 28/31 (90%
 - Foto yang diunggah orang ke internet biasanya cukup jelas.
 
 Fotonya milik orang lain dan bisa memuat data pribadi, jadi tidak disimpan di proyek ini.
+
+### Struk supermarket, sejak 0.1.5
+
+Satu struk supermarket milik pengguna terbaca totalnya, tetapi tanpa satu barang pun. Nama perusahaan di kepala struk memuat kata "Mandiri" dan dikira baris pembayaran. Sebab yang sama ditemukan pada 5 dari 69 struk dan faktur dari internet.
+
+| | 0.1.4 | 0.1.5 |
+| --- | --- | --- |
+| Struk pengguna, dan 11 ubahannya (geser, putar, terang, gelap, buram, derau, dan lainnya): semua barang benar | 0 dari 12 | 12 dari 12 |
+| Struk yang sama: total benar | 10 dari 12, ditandai ragu | 11 dari 12, satu kosong |
+| 69 struk dan faktur dari internet: tidak satu pun barang terbaca | 9 | 4 |
+| 69 struk dan faktur dari internet: total benar | 60 dari 64 | 59 dari 64 |
+| 150 struk CORD: total benar | 129 dari 143 | 131 dari 143 |
+| Total salah tanpa tanda, di 69 struk dari internet | 0 | 0 |
+
+- **Struk pengguna dipakai menyusun aturannya**, jadi hasilnya pasti bagus. Struk dari internet dan CORD dipakai untuk memastikan perbaikannya tidak merusak struk lain.
+- **Satu faktur memburuk.** OCR salah membaca angka tunainya, dan angka itu kini masuk ke baris yang benar, sehingga dua angka yang salah tampak saling membuktikan. Totalnya tetap ditandai ragu.
+- **Logo toko tetap tidak terbaca.** Yang muncul nama perusahaannya, dan bisa diganti sekali supaya diingat aplikasi.
 
 ### Pembetulan ejaan
 
@@ -130,7 +147,7 @@ Diukur di 0.1.1, kecuali baris nota bertabel, puncak RAM, dan ukuran pemasang ya
 
 ## Kebutuhan fungsional
 
-Setiap baris dicoba di aplikasi yang berjalan, selain diuji otomatis (324 tes, semua lulus). Percobaan di aplikasi dilakukan di 0.1.0 dan 0.1.1. Di 0.1.2 sampai 0.1.4 yang diulang hanya alur foto sampai simpan, dengan kamera tiruan; di 0.1.4 notanya nota bertabel tulisan tangan.
+Setiap baris dicoba di aplikasi yang berjalan, selain diuji otomatis (342 tes, semua lulus). Percobaan di aplikasi dilakukan di 0.1.0 dan 0.1.1. Di 0.1.2 sampai 0.1.5 yang diulang hanya alur foto sampai simpan, dengan kamera tiruan; di 0.1.4 notanya nota bertabel tulisan tangan, dan di 0.1.5 struk supermarket.
 
 | Kode | Yang diperiksa | Hasil |
 | --- | --- | --- |

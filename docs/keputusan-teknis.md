@@ -50,6 +50,16 @@ Modelnya dimuat saat foto pertama dibaca dan dilepas setelah 60 detik tidak dipa
 
 Parser menyusun teks menjadi baris, mencari total lewat kata kunci, lalu memeriksanya dengan hitungan barang, uang tunai, dan kembalian. Kalau total salah baca tetapi dua angka lain sepakat, total diperbaiki dan **tetap ditandai** untuk diperiksa. Alasannya: ringan, bisa diuji, dan kesalahannya bisa dijelaskan. PRD juga mengecualikan model besar.
 
+### Struk supermarket dan kertas melengkung
+
+Struk supermarket pertama dari pengguna kehilangan semua barangnya, padahal OCR membaca hampir semua barisnya dengan benar. Sejak 0.1.5:
+
+- Kata pembayaran yang juga nama ("Mandiri", "Dana") baru dianggap pembayaran setelah ada barang, atau kalau barisnya memang memuat angka uang.
+- Kemiringan teks dihitung setempat, karena kertas yang melengkung miringnya berbeda di atas dan di bawah. Cara ini lebih mudah terganggu kotak yang salah ukur, jadi hanya dipakai kalau menyatukan lebih banyak potongan daripada satu kemiringan untuk seluruh nota, atau sama banyak tetapi jelas lebih pas.
+- "Disc : 5% : 19.000" di bawah "1 X @20.000" adalah harga setelah diskon, bukan besar potongannya. Ini hanya berlaku kalau persennya membuktikan, dan harga barangnya lalu dicatat bersih.
+- Potongan yang dicetak setelah total dikurangkan hanya kalau hasilnya sama dengan tunai dikurangi kembalian. Voucher dianggap alat bayar.
+- Angka di ujung nama ("TISU 250 100") bukan harga kalau baris di bawahnya sudah memuat banyaknya, harga, dan jumlah yang cocok.
+
 ### Harga tulisan tangan dan nota tanpa total
 
 Nota tulisan tangan pertama dari pengguna gagal karena parsernya, bukan OCR-nya. "Rp 17.500" terbaca "xp17-500", "p17.500", atau "Ep.17.500", dan semuanya dibuang karena bukan bentuk angka uang. Sejak 0.1.3:

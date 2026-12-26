@@ -427,4 +427,126 @@ public class PenguraiNotaTests
         Assert.Empty(h.Item);
         Assert.True(h.RaguToko);
     }
+
+    [Fact]
+    public void Nama_perusahaan_yang_memuat_nama_bank_bukan_baris_pembayaran()
+    {
+        var h = Urai("""
+            PT. MELATI JAYA MANDIRI
+            JL. KENANGA 7 - KOTA BLITAR
+            KASSA : 004-02 24.12.26 [13:23]
+            TISU WAJAH LEMBUT
+            1,00 X @12.500 : 12.500
+            SABUN CAIR LEMON
+            2,00 X @20.000 : 40.000
+            TOTAL :Rp 52.500
+            TUNAI :Rp 52.500
+            KEMBALI :Rp 0
+            """);
+        Assert.Equal("TISU WAJAH LEMBUT|1.00|12500|12500; SABUN CAIR LEMON|2.00|20000|40000", Ringkas(h));
+        Assert.Equal("PT. MELATI JAYA MANDIRI", h.NamaToko);
+        Assert.Equal(52500, h.Total);
+        Assert.False(h.RaguTotal);
+    }
+
+    [Fact]
+    public void Kata_tunai_tanpa_keterangan_lain_tetap_menutup_daftar_barang()
+    {
+        var h = Urai("CASH\n50.000\nTOTAL 50.000");
+        Assert.Empty(h.Item);
+    }
+
+    [Fact]
+    public void Baris_diskon_persen_yang_memuat_harga_bersih_memperbarui_barang_di_atasnya()
+    {
+        var h = Urai("""
+            TOKO MELATI
+            SABUN MUKA CERAH 50ML
+            2,00 X @20.000
+            Disc : 5,00% : 38.000
+            TEH KOTAK 200ML
+            1,00 X @4.000 : 4.000
+            TOTAL :Rp 42.000
+            """);
+        Assert.Equal("SABUN MUKA CERAH 50ML|2.00|19000|38000; TEH KOTAK 200ML|1.00|4000|4000", Ringkas(h));
+        Assert.Equal((42000L, 0L), (h.Total!.Value, h.Penyesuaian));
+        Assert.False(h.RaguTotal);
+    }
+
+    [Fact]
+    public void Baris_diskon_persen_yang_memuat_besar_potongan_tetap_potongan()
+    {
+        var h = Urai("TOKO MELATI\nSABUN MUKA CERAH\n1,00 X @20.000 20.000\nDisc 5% 1.000\nTOTAL 19.000");
+        Assert.Equal("SABUN MUKA CERAH|1.00|20000|20000", Ringkas(h));
+        Assert.Equal((19000L, -1000L), (h.Total!.Value, h.Penyesuaian));
+    }
+
+    [Theory]
+    [InlineData("[PROMO] KERIPIK BALADO 65G")]
+    [InlineData("PROMO] KERIPIK BALADO 65G")]
+    public void Tanda_promo_dalam_kurung_adalah_bagian_nama_barang(string nama)
+    {
+        var h = Urai($"TOKO MELATI\nTEH KOTAK\n1,00 X @4.000 4.000\n{nama}\n1,00 X @8.500 8.500\nTOTAL 12.500");
+        Assert.Equal($"TEH KOTAK|1.00|4000|4000; {nama}|1.00|8500|8500", Ringkas(h));
+        Assert.False(h.RaguTotal);
+    }
+
+    [Fact]
+    public void Potongan_setelah_total_dikurangkan_kalau_cocok_dengan_uang_yang_dibayar()
+    {
+        var h = Urai("TOKO MELATI\nTEH KOTAK 1 4.075 4.075\nROTI TAWAR 1 15.000 15.000\nItem : 2 TOTAL :Rp 19.075\nPOTONGAN :Rp 75\nTUNAI :Rp 20.000\nQty : 2 KEMBALI :Rp 1.000");
+        Assert.Equal((19000L, -75L), (h.Total!.Value, h.Penyesuaian));
+        Assert.False(h.RaguTotal);
+    }
+
+    [Theory]
+    [InlineData("TISU WAJAH LEMBUT 21398 100")]
+    [InlineData("SUSU KENTAL MANIS 370")]
+    public void Angka_di_ujung_nama_bukan_harga_kalau_baris_bawahnya_memuat_banyaknya_kali_harga(string nama)
+    {
+        var h = Urai($"TOKO MELATI\n{nama}\n2,00 X @13.500 : 27.000\nTEH KOTAK\n1,00 X @4.000 : 4.000\nTOTAL 31.000");
+        Assert.Equal($"{nama}|2.00|13500|27000; TEH KOTAK|1.00|4000|4000", Ringkas(h));
+        Assert.False(h.RaguTotal);
+    }
+
+    [Fact]
+    public void Banyaknya_kali_harga_di_atas_nama_tidak_menghapus_harga_baris_nama()
+    {
+        var h = Urai("1X @11.000\nDONAT GULA 11.000\n2X @5.000\nTEH MANIS 10.000\nTOTAL 21.000");
+        Assert.Equal("DONAT GULA|1|11000|11000; TEH MANIS|2|5000|10000", Ringkas(h));
+    }
+
+    [Fact]
+    public void Tanda_baca_yang_kurang_jelas_tidak_membuat_barang_ragu()
+    {
+        static KotakTeks K(string t, double x, double yakin) => new(t, x, x + 90, 0, 20, 0, yakin);
+        var h = PenguraiNota.Urai([Baris.Dari("TEH KOTAK"), new([K("1,00 X @4.000", 0, 0.98), K(":", 200, 0.4), K("4.000", 300, 0.99)]), Baris.Dari("TOTAL 4.000")], [], HariIni);
+        Assert.False(h.Item.Single().Ragu);
+    }
+
+    [Fact]
+    public void Voucher_setelah_total_adalah_alat_bayar()
+    {
+        var h = Urai("TOKO MELATI\nLEM SERBAGUNA 2 19.000 38.000\nTotal Belanja 38.000\nVoucher 1.000\nTunai 100.000\nKembali 63.000");
+        Assert.Equal((38000L, 0L), (h.Total!.Value, h.Penyesuaian));
+    }
+
+    [Fact]
+    public void Keterangan_hemat_setelah_total_tidak_mengurangi_total()
+    {
+        var h = Urai("TOKO MELATI\nTEH KOTAK 1 4.000 4.000\nROTI TAWAR 1 15.000 15.000\nTOTAL 19.000\nANDA HEMAT 2.000\nTUNAI 20.000\nKEMBALI 1.000");
+        Assert.Equal((19000L, 0L), (h.Total!.Value, h.Penyesuaian));
+    }
+
+    [Theory]
+    [InlineData("SAMPO URANG ARING 16OML", "SAMPO URANG ARING 160ML")]
+    [InlineData("MIE KUAH AYAM 7OGR", "MIE KUAH AYAM 70GR")]
+    [InlineData("GULA PASIR 1OOOG", "GULA PASIR 1000G")]
+    [InlineData("COCO OLIGO", "COCO OLIGO")]
+    public void Huruf_O_di_dalam_ukuran_adalah_nol(string dibaca, string benar)
+    {
+        var h = Urai($"TOKO MELATI\n{dibaca}\n1,00 X @8.500 8.500\nTOTAL 8.500");
+        Assert.Equal(benar, h.Item.Single().Nama);
+        Assert.False(h.Item.Single().Ragu);
+    }
 }

@@ -38,7 +38,7 @@ Foto, periksa, simpan. Aplikasi meluruskan foto, membaca teksnya di komputer itu
 
 | | |
 | --- | --- |
-| Total terbaca benar | 88% (42 dari 48 nota) |
+| Total terbaca benar | 90% (43 dari 48 nota) |
 | Tanggal terbaca benar | 91% (31 dari 34 nota) |
 | Nama toko terbaca benar | 32 dari 32 nota yang disisihkan, 29 dari 33 nota penyetelan |
 | Total salah tanpa tanda | 0 dari 50 nota |
