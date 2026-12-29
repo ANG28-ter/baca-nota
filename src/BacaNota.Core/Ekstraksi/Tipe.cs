@@ -23,11 +23,21 @@ public sealed class HasilEkstraksi
     public DateOnly? Tanggal { get; set; }
     public string? NamaToko { get; set; }
     public List<ItemHasil> Item { get; set; } = [];
+    /// <summary>Semua yang ditambahkan ke jumlah barang: pajak, biaya, diskon, pembulatan.</summary>
     public long Penyesuaian { get; set; }
+    /// <summary>PPN, PB1, atau pajak lain yang tertulis di nota.</summary>
+    public long Pajak { get; set; }
+    /// <summary>Pajaknya sudah termasuk harga barang, jadi tidak ikut di Penyesuaian.</summary>
+    public bool PajakTermasuk { get; set; }
+    /// <summary>Uang yang dibayarkan, atau null bila tidak tertulis.</summary>
+    public long? Bayar { get; set; }
+    public long? Kembali { get; set; }
     public long? Total { get; set; }
     public bool RaguTanggal { get; set; }
     public bool RaguToko { get; set; }
     public bool RaguTotal { get; set; }
+    public bool RaguPajak { get; set; }
+    public bool RaguBayar { get; set; }
     /// <summary>Nota tidak memuat baris total, jadi totalnya dijumlahkan dari barang.</summary>
     public bool TotalDihitung { get; set; }
 }

@@ -11,6 +11,12 @@ public sealed class Nota
     public long? Total { get; set; }
     /// <summary>Pajak, diskon, atau pembulatan di luar item. Diskon bernilai negatif.</summary>
     public long Penyesuaian { get; set; }
+    /// <summary>Pajak yang tertulis di nota. Sudah ikut dihitung di Penyesuaian, kecuali PajakTermasuk.</summary>
+    public long Pajak { get; set; }
+    /// <summary>Pajaknya sudah termasuk harga barang.</summary>
+    public bool PajakTermasuk { get; set; }
+    public long? Bayar { get; set; }
+    public long? Kembali { get; set; }
     public StatusNota Status { get; set; }
     /// <summary>Nama file di folder foto, atau null bila nota dicatat tanpa foto.</summary>
     public string? PathFoto { get; set; }

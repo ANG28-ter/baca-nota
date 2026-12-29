@@ -15,16 +15,31 @@ public static partial class PenguraiNota
 
     [GeneratedRegex(@"\b(telp|tlp|telepon|phone|hp|fax|wa|npwp|jl|jln|jalan|kasir|cashier|meja|table|tgl|tanggal|date|jam|pukul|time|order|bill|check|trx|trans\w*|pax|guest|shift|operator|pos|struk|nota|receipt|invoice|faktur|no|kepada|tuan|toko|rt|rw|kec|kab|www|closed|server|member)\b", Opsi)]
     private static partial Regex KataKepala();
-    [GeneratedRegex(@"\b(ppn|pajak|tax|pb\s?1|pbi|service|svc|srv|layanan|biaya|ongkir|diskon|disc\w*|potongan|promo|voucher|hemat|pembulatan|rounding|round)\b", Opsi)]
+    // PPN terbaca PPM atau FPN. PB1 (pajak restoran) juga ditulis PB-1 atau P.Rest, dan terbaca PBI atau FB1.
+    const string PolaPajak = @"(?<!\p{L})(?:p\.?\s?p\.?\s?[nm]|fpn|p\.\s?rest\w*|pajak|pjk|tax|[pf]b[\s\-]?[1il]|pbjt|vat)(?!\p{L})";
+    [GeneratedRegex(PolaPajak, Opsi)]
+    private static partial Regex KataPajak();
+    // NPWP, nomor faktur, dan kepala "FAKTUR PAJAK" memuat kata pajak, tetapi angkanya bukan uang.
+    [GeneratedRegex(@"\bnpwp\b|\b(?:no|nomor|faktur|wajib|kode)\b\W*(?:seri\W*)?(?:faktur\W*)?(?:pajak|ppn|tax)\b|\b(?:tax|vat|pajak)\W*(?:id|no|nomor|reg\w*|invoice)\b", Opsi)]
+    private static partial Regex NomorPajak();
+    [GeneratedRegex(@"(?<![\p{L}\-])(?:dpp|dasar pengenaan\s*(?:pajak)?)\W*(?:rp\W*)?\d", Opsi)]
+    private static partial Regex DasarPajak();
+    // "NON PPN : DPP= 36,500" dan "PPN DIBEBASKAN : DPP= 14,208 PPN= 1,705": pajak yang tidak dipungut.
+    [GeneratedRegex(@"\bnon\W*(?:ppn|pajak|pjk)\b|\b(?:ppn|pajak|pjk)\W*(?:di)?bebas", Opsi)]
+    private static partial Regex TanpaPajak();
+    [GeneratedRegex(PolaPajak + @"|\b(service|svc|srv|layanan|biaya|ongkir|diskon|disc\w*|potongan|promo|voucher|hemat|pembulatan|rounding|round)\b", Opsi)]
     private static partial Regex KataPenyesuaian();
     [GeneratedRegex(@"\b(diskon|disc\w*|potongan|promo|voucher|hemat)\b", Opsi)]
     private static partial Regex KataDiskon();
-    [GeneratedRegex(@"\b(tunai|cash|bayar|dibayar|kembali|kembalian|changed?|debit|kredit|credit|kartu|card|qris|gopay|ovo|dana|shopeepay|edc|visa|master\w*|bca|bri|bni|mandiri|payment|paid)\b", Opsi)]
+    [GeneratedRegex(@"\b(tunai|cash|bayar|dibayar|tender\w*|kembali|kembalian|changed?|debit|kredit|credit|kartu|card|qris|gopay|ovo|dana|shopeepay|edc|visa|master\w*|bca|bri|bni|mandiri|payment|paid)\b", Opsi)]
     private static partial Regex KataBayar();
-    [GeneratedRegex(@"\b(tunai|cash|dibayar|bayar|payment|paid)\b", Opsi)]
+    [GeneratedRegex(@"\b(tunai|cash|dibayar|bayar|tender\w*|payment|paid)\b", Opsi)]
     private static partial Regex KataTunai();
     [GeneratedRegex(@"\b(kembali|kembalian|changed?)\b", Opsi)]
     private static partial Regex KataKembali();
+    // "Terima kasih, datang kembali" dan "barang yang dibeli tidak dapat kembali".
+    [GeneratedRegex(@"\b(datang|berkunjung|belanja|barang|ditukar|dibeli|tidak|sampai|silahkan|silakan)\b", Opsi)]
+    private static partial Regex BukanKembalian();
     [GeneratedRegex(@"\b(disc\w*|diskon|hemat|point|poin|tax|pajak|ppn)\b", Opsi)]
     private static partial Regex BukanTotalUang();
     [GeneratedRegex(@"^\W*(?:promo|diskon|disc\w*|hemat)\s*[\])}]\s*(?=\w*\p{L}{3})", Opsi)]
@@ -48,7 +63,7 @@ public static partial class PenguraiNota
     private static partial Regex KodeBarang();
     [GeneratedRegex(@"^\d+(?:[.,]\d+)?\s*x?\s*items?\b|^items?\s*[:=]?\s*\d+\b|^jumlah\s+(?:item|barang)\b", Opsi)]
     private static partial Regex HitunganItem();
-    [GeneratedRegex(@"\b(jumlah|total)\s*(\+|&|dan|termasuk|incl\w*|inc|setelah|sesudah|after)\.?\s*(ppn|pajak|tax|pb\s?1)\b", Opsi)]
+    [GeneratedRegex(@"\b(jumlah|total)\s*\(?\s*(\+|&|dan|termasuk|incl\w*|inc|setelah|sesudah|after)\.?\s*(ppn|pajak|tax|pb\s?1)\b", Opsi)]
     private static partial Regex TotalDenganPajak();
     [GeneratedRegex(@"\b(?:(?<sub>sub\s*)?total\b\s*[:=]?\s*(?:rp|idr)?|jumlah\s*rp)\b\.?\s*\d[\d.,]*\W*$", Opsi)]
     private static partial Regex TotalDiUjung();
@@ -93,6 +108,11 @@ public static partial class PenguraiNota
 
     enum Jenis { Item, Subtotal, Total, Penyesuaian, Bayar, Lewati }
 
+    /// <summary>Baris yang memuat nilai pajak: "PPN 11% 11.000", "Total PPN 11.000", tetapi bukan "Total 50.000 (PPN 5.000)".</summary>
+    static bool BarisPajak(string teks) => KataPajak().Match(teks) is { Success: true } m && !AngkaBerpemisah().IsMatch(teks[..m.Index]);
+
+    const long BatasPembulatan = 100;
+
     public static HasilEkstraksi Urai(IReadOnlyList<Baris> baris, IReadOnlyCollection<string> tokoDikenal, DateOnly hariIni)
     {
         var hasil = new HasilEkstraksi();
@@ -104,6 +124,9 @@ public static partial class PenguraiNota
         // "PT. MELATI JAYA MANDIRI" dan "KANTIN DANA" di kepala nota memuat kata pembayaran, padahal belum ada barang yang dibayar.
         for (int i = 0; i < jenis.Length && !(jenis[i] == Jenis.Item && AdaHarga(teks[i]) && !KataKepala().IsMatch(teks[i])); i++)
             if (jenis[i] == Jenis.Bayar && Pecah(teks[i]).Uang.Count == 0 && KataBayar().Replace(teks[i], "").Count(char.IsLetter) >= 3) jenis[i] = Jenis.Item;
+        for (int i = 1; i < jenis.Length; i++) // "PPN=1,705" di bawah "PPN DIBEBASKAN : DPP= 14,208"
+            if (TanpaPajak().IsMatch(teks[i - 1]) && !teks[i - 1].Contains("non", StringComparison.OrdinalIgnoreCase) && jenis[i] == Jenis.Penyesuaian && KataPajak().Match(teks[i]) is { Index: 0, Success: true } && !DasarPajak().IsMatch(teks[i])
+                && KataPajak().Count(teks[i - 1]) == 1) jenis[i] = Jenis.Lewati;
         int akhirItem = Array.FindIndex(jenis, j => j is Jenis.Subtotal or Jenis.Total or Jenis.Bayar);
         if (akhirItem < 0) akhirItem = baris.Count;
         hasil.Item = BacaItem(baris, teks, jenis, akhirItem);
@@ -131,12 +154,15 @@ public static partial class PenguraiNota
         // "12 ITEMS TOTAL : 35.000", atau ringkasan harga di kanan keterangan dan tanda tangan: "Disetujui Oleh Total 35.000".
         if (TotalDiUjung().Match(teks) is { Success: true } ujung && AdaHarga(teks) && !BukanTotalUang().IsMatch(teks))
             return ujung.Groups["sub"].Success ? Jenis.Subtotal : Jenis.Total;
-        if (HitunganItem().IsMatch(teks) || KepalaKolom(teks)) return Jenis.Lewati;
+        if (HitunganItem().IsMatch(teks) || KepalaKolom(teks) || NomorPajak().IsMatch(teks)) return Jenis.Lewati;
+        if (TanpaPajak().IsMatch(teks)) return Jenis.Lewati;
+        if (DasarPajak().Match(teks) is { Success: true } dasar) return KataPajak().IsMatch(teks[(dasar.Index + dasar.Length)..]) ? Jenis.Penyesuaian : Jenis.Lewati;
         // Kata yang sebagian besar huruf dibetulkan digitnya (T0TAL); kata angka dibiarkan supaya harga tidak ikut terbaca huruf.
         var rapat = string.Concat(NamaToko.Normal(teks).Split(' ').Select(k =>
             k.Count(char.IsLetter) * 2 > k.Length ? k.Replace('0', 'O').Replace('1', 'I').Replace('5', 'S') : k));
         if (rapat.StartsWith("SUBTOTAL") || rapat.StartsWith("SUBTTL") || MiripAwal(rapat, "SUBTOTAL")) return Jenis.Subtotal;
         if (KataNetto().IsMatch(teks)) return Jenis.Subtotal;
+        if (KataTotal(teks, rapat) && BarisPajak(teks) && AdaHarga(teks)) return Jenis.Penyesuaian;
         if (KataTotal(teks, rapat))
             return BukanTotalUang().IsMatch(teks) || KataBanyaknya().IsMatch(teks) && !AdaHarga(teks) ? Jenis.Lewati : Jenis.Total;
         if (KataPenyesuaian().Match(teks) is { Success: true } m)
@@ -360,13 +386,16 @@ public static partial class PenguraiNota
         // Nilai uang di baris itu sendiri, atau di baris bawahnya jika labelnya dicetak terpisah.
         (long Nilai, double Yakin)? Nilai(int i)
         {
-            // "20 000" di baris total berarti dua puluh ribu; di baris item bisa berarti jumlah dan harga.
-            var p = Pecah(RibuanBerspasi().Replace(teks[i], m => m.Value.Replace(" ", "")));
-            if (p.Uang.Count > 0) return (p.Uang[^1], baris[i].Yakin);
+            // "DPP 100.000 PPN 11.000": yang dicari angka sesudah kata pajaknya.
+            if (jenis[i] == Jenis.Penyesuaian && KataPajak().Matches(teks[i]) is [.., var pajak] && Uang(teks[i][(pajak.Index + pajak.Length)..].Replace('(', ' ').Replace(')', ' ')) is { } nilaiPajak)
+                return (nilaiPajak, baris[i].Yakin);
+            if (Uang(teks[i]) is { } u) return (u, baris[i].Yakin);
             if (i + 1 < baris.Count && jenis[i + 1] == Jenis.Item && Pecah(teks[i + 1]) is { Nama: "", Uang.Count: 1 } bawah)
                 return (bawah.Uang[0], Math.Min(baris[i].Yakin, baris[i + 1].Yakin));
             return null;
         }
+        // "20 000" di baris total berarti dua puluh ribu; di baris item bisa berarti jumlah dan harga.
+        static long? Uang(string t) => Pecah(RibuanBerspasi().Replace(t, m => m.Value.Replace(" ", ""))).Uang is [.., var u] ? u : null;
         IEnumerable<(int I, long Nilai, double Yakin)> Semua(Func<int, bool> syarat)
         {
             for (int i = 0; i < baris.Count; i++)
@@ -374,11 +403,13 @@ public static partial class PenguraiNota
         }
 
         long jumlahItem = hasil.Item.Sum(i => i.Subtotal);
-        var penyesuaian = Semua(i => jenis[i] == Jenis.Penyesuaian)
-            .Select(x => KataDiskon().IsMatch(teks[x.I]) ? -Math.Abs(x.Nilai) : x.Nilai)
-            .Where(n => n != 0).Take(6).ToList();
-        long? tunai = Semua(i => jenis[i] == Jenis.Bayar && KataTunai().IsMatch(teks[i])).Select(x => (long?)x.Nilai).FirstOrDefault();
-        long? kembali = Semua(i => jenis[i] == Jenis.Bayar && KataKembali().IsMatch(teks[i])).Select(x => (long?)Math.Abs(x.Nilai)).FirstOrDefault();
+        // Rincian pajak dicetak paling bawah, jadi diambil lebih dulu supaya tidak tergeser banyak potongan.
+        var semuaPenyesuaian = Semua(i => jenis[i] == Jenis.Penyesuaian).Where(x => x.Nilai != 0).ToLookup(x => KataPajak().IsMatch(teks[x.I]));
+        var barisPenyesuaian = semuaPenyesuaian[false].Take(6).Concat(semuaPenyesuaian[true].Take(3)).ToList();
+        var penyesuaian = barisPenyesuaian.Select(x => KataDiskon().IsMatch(teks[x.I]) ? -Math.Abs(x.Nilai) : x.Nilai).ToList();
+        var uangBayar = BacaPembayaran();
+        long? tunai = uangBayar.Where(b => b.Kata == Pembayaran.Tunai).Select(b => (long?)b.Nilai).FirstOrDefault();
+        long? kembali = uangBayar.Where(b => b.Kata == Pembayaran.Kembali).Select(b => (long?)b.Nilai).FirstOrDefault();
 
         var kandidat = Semua(i => jenis[i] == Jenis.Total).Where(k => k.Nilai > 0)
             .Select(k => (k.Nilai, k.Yakin, Skor:
@@ -433,7 +464,98 @@ public static partial class PenguraiNota
             if (CariPenyesuaian(total - jumlahItem, penyesuaian) is { } p) hasil.Penyesuaian = p;
             else hasil.RaguTotal = true;
         }
+        CatatPajak();
+        CatatPembayaran();
+
+        void CatatPajak()
+        {
+            var pajak = Enumerable.Range(0, barisPenyesuaian.Count).Where(n => penyesuaian[n] > 0 && KataPajak().IsMatch(teks[barisPenyesuaian[n].I])).ToList();
+            if (pajak.Count == 0) return;
+            // Barang yang terlewat membuat selisihnya tidak bisa dijelaskan. Subtotal yang tercetak masih bisa membuktikan pajaknya ditambahkan atau tidak.
+            var dasar = new[] { (long?)jumlahItem }.Concat(Semua(i => jenis[i] == Jenis.Subtotal).Select(x => (long?)x.Nilai))
+                .FirstOrDefault(d => hasil.Total is not null && CariGabungan(hasil.Total.Value - d!.Value, penyesuaian) is not null);
+            List<int> dipakai;
+            if (dasar is { } d)
+            {
+                var gabungan = CariGabungan(hasil.Total!.Value - d, penyesuaian)!.Value;
+                dipakai = pajak.Where(n => (gabungan >> n & 1) == 1).ToList();
+                hasil.Penyesuaian = hasil.Total.Value - d;
+            }
+            else
+            {
+                // Tanpa bukti: pajak yang dicetak sebelum total biasanya ditambahkan, yang sesudahnya hanya keterangan.
+                int letakTotal = Semua(i => jenis[i] == Jenis.Total).Where(x => x.Nilai == hasil.Total).Select(x => x.I).DefaultIfEmpty(Array.FindIndex(jenis, j => j is Jenis.Total or Jenis.Bayar)).First();
+                dipakai = pajak.Where(n => letakTotal < 0 || barisPenyesuaian[n].I < letakTotal).ToList();
+                hasil.Penyesuaian = dipakai.Sum(n => penyesuaian[n]);
+                hasil.RaguPajak = true;
+            }
+            hasil.PajakTermasuk = dipakai.Count == 0;
+            if (dipakai.Count == 0) dipakai = pajak.DistinctBy(n => penyesuaian[n]).ToList(); // "PPN 11.000" lalu "Total PPN 11.000"
+            hasil.Pajak = dipakai.Sum(n => penyesuaian[n]);
+            hasil.RaguPajak |= dipakai.Any(n => barisPenyesuaian[n].Yakin < BatasYakin);
+        }
+
+        // Uang bayar dan kembalian bisa dicetak di satu baris, jadi tiap kata mengambil angka sampai kata berikutnya.
+        List<(Pembayaran Kata, long Nilai, double Yakin)> BacaPembayaran()
+        {
+            var daftar = new List<(Pembayaran, long, double)>();
+            for (int i = 0; i < baris.Count; i++)
+            {
+                if (jenis[i] != Jenis.Bayar) continue;
+                var balik = BukanKembalian().IsMatch(teks[i]) ? null : KataKembali().Match(teks[i]) is { Success: true } k ? k : null;
+                var uang = KataTunai().Match(teks[i]) is { Success: true } t ? t : null;
+                if (balik is not null && uang is not null)
+                {
+                    var (a, b) = uang.Index < balik.Index ? (teks[i][uang.Index..balik.Index], teks[i][balik.Index..]) : (teks[i][uang.Index..], teks[i][balik.Index..uang.Index]);
+                    if (Uang(a) is { } ua && Uang(b) is { } ub)
+                    {
+                        daftar.Add((Pembayaran.Tunai, Math.Abs(ua), baris[i].Yakin));
+                        daftar.Add((Pembayaran.Kembali, Math.Abs(ub), baris[i].Yakin));
+                        continue;
+                    }
+                }
+                if (KataKembali().IsMatch(teks[i]) && balik is null || Nilai(i) is not { } n) continue;
+                daftar.Add((balik is not null ? Pembayaran.Kembali : uang is not null ? Pembayaran.Tunai : Pembayaran.Lain, Math.Abs(n.Nilai), n.Yakin));
+            }
+            return daftar;
+        }
+
+        void CatatPembayaran()
+        {
+            var balik = uangBayar.Where(b => b.Kata == Pembayaran.Kembali).Take(1).ToList();
+            var bayar = uangBayar.Where(b => b.Kata != Pembayaran.Kembali && b.Nilai > 0).ToList();
+            hasil.Kembali = balik.Count > 0 ? balik[0].Nilai : null;
+            long? perlu = hasil.Total + (hasil.Kembali ?? 0);
+            // "Total bayar 100.000" digolongkan sebagai total, padahal bisa berarti uang yang diserahkan.
+            if (bayar.Count == 0 && hasil.Kembali > 0)
+                bayar = Semua(i => jenis[i] == Jenis.Total && KataTunai().IsMatch(teks[i])).Where(x => x.Nilai == perlu).Select(x => (Pembayaran.Tunai, x.Nilai, x.Yakin)).ToList();
+            var dipakai = bayar.Where(b => b.Nilai == perlu).Take(1).ToList();
+            if (dipakai.Count == 0 && bayar.Count > 1 && bayar.Sum(b => b.Nilai) == perlu) dipakai = bayar; // sebagian tunai, sebagian kartu
+            // Kata "Cash" atau "Kembali" sering rusak ("CATEND", "CHANSE"), tetapi angka yang persis dibutuhkan hitungan tetap membuktikannya.
+            int total = Array.FindLastIndex(jenis, j => j == Jenis.Total);
+            (long, double)? Bukti(long? nilai) => total < 0 || nilai is not > 0 ? null : Enumerable.Range(total + 1, baris.Count - total - 1)
+                .Where(i => jenis[i] is Jenis.Bayar or Jenis.Item && !(KataKembali().IsMatch(teks[i]) && nilai == perlu) && teks[i].Split(' ', ':', '=').Any(k => Angka.CobaRupiah(k, out var u) && u == nilai))
+                .Select(i => ((long, double)?)(nilai.Value, baris[i].Yakin)).FirstOrDefault();
+            if (dipakai.Count == 0 && Bukti(perlu) is var (nb, yb)) dipakai = [(Pembayaran.Lain, nb, yb)];
+            // Angka di baris kartu bisa berupa nomor, jadi hanya dipakai kalau cocok dengan totalnya.
+            if (dipakai.Count == 0) dipakai = bayar.Where(b => b.Kata == Pembayaran.Tunai).Take(1).ToList();
+            hasil.Bayar = dipakai.Count > 0 ? dipakai.Sum(b => b.Nilai) : null;
+            if (balik.Count == 0 && Bukti(hasil.Bayar - hasil.Total) is var (nk, yk))
+            {
+                balik = [(Pembayaran.Kembali, nk, yk)];
+                (hasil.Kembali, perlu) = (nk, hasil.Bayar);
+            }
+            hasil.RaguBayar = dipakai.Concat(balik).Any(b => b.Yakin < BatasYakin) || Math.Abs(hasil.Bayar - perlu ?? 0) >= BatasPembulatan || hasil.Bayar is null && hasil.Kembali > 0;
+
+            bool Label(Func<string, bool> kata) => Enumerable.Range(0, baris.Count).Any(i => jenis[i] == Jenis.Bayar && kata(teks[i]));
+            if (hasil.Kembali is null && hasil.Bayar >= hasil.Total && Label(t => KataKembali().IsMatch(t) && !BukanKembalian().IsMatch(t)))
+                (hasil.Kembali, hasil.RaguBayar) = (hasil.Bayar - hasil.Total, true);
+            else if (hasil.Bayar is null && hasil.Kembali is not null && hasil.Total is not null && Label(t => KataTunai().IsMatch(t)))
+                (hasil.Bayar, hasil.RaguBayar) = (perlu, true);
+        }
     }
+
+    enum Pembayaran { Tunai, Lain, Kembali }
 
     /// <summary>Digit di awal atau akhir hilang: 13.886 dari 113.886. Satu bukti sudah cukup.</summary>
     static bool Terpenggal(long dibaca, long bukti)
@@ -450,16 +572,19 @@ public static partial class PenguraiNota
     /// Mencari gabungan pajak/diskon paling sedikit yang menjelaskan selisih total dan item.
     /// Pajak yang sudah termasuk harga dengan begitu tidak ikut ditambahkan.
     /// </summary>
-    static long? CariPenyesuaian(long selisih, List<long> nilai)
+    static long? CariPenyesuaian(long selisih, List<long> nilai) => CariGabungan(selisih, nilai) is null ? null : selisih;
+
+    /// <returns>Bit ke-n menyala bila nilai ke-n dipakai, atau null bila tidak ada gabungan yang cocok.</returns>
+    static int? CariGabungan(long selisih, List<long> nilai)
     {
-        long? terbaik = null;
+        int? terbaik = null;
         int paling = int.MaxValue;
         for (int pilih = 0; pilih < 1 << nilai.Count; pilih++)
         {
             long jumlah = 0;
             for (int i = 0; i < nilai.Count; i++) if ((pilih >> i & 1) == 1) jumlah += nilai[i];
             int banyak = System.Numerics.BitOperations.PopCount((uint)pilih);
-            if (Math.Abs(jumlah - selisih) <= 1 && banyak < paling) { terbaik = selisih; paling = banyak; }
+            if (Math.Abs(jumlah - selisih) <= 1 && banyak < paling) { terbaik = pilih; paling = banyak; }
         }
         return terbaik;
     }

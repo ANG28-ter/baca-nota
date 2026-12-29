@@ -63,8 +63,9 @@ public sealed class FormNota : Teramati
     DateTime? tanggal;
     string namaToko = "";
     long? total;
-    long penyesuaian;
-    bool raguTanggal, raguToko, raguTotal, totalDihitung;
+    long penyesuaian, pajak;
+    long? bayar, kembali;
+    bool raguTanggal, raguToko, raguTotal, raguPajak, raguBayar, totalDihitung, pajakTermasuk;
 
     public FormNota(Nota nota, HasilEkstraksi? hasil, long? kategoriDefault, long toleransi)
     {
@@ -77,6 +78,7 @@ public sealed class FormNota : Teramati
             namaToko = nota.NamaToko;
             total = nota.Total;
             penyesuaian = nota.Penyesuaian;
+            (pajak, pajakTermasuk, bayar, kembali) = (nota.Pajak, nota.PajakTermasuk, nota.Bayar, nota.Kembali);
             foreach (var i in nota.Item) Item.Add(BarisItem.Dari(i.Nama, i.Jumlah, i.HargaSatuan, i.Subtotal, i.KategoriId, false));
         }
         else
@@ -85,6 +87,8 @@ public sealed class FormNota : Teramati
             namaToko = hasil.NamaToko ?? "";
             total = hasil.Total;
             penyesuaian = hasil.Penyesuaian;
+            (pajak, pajakTermasuk, bayar, kembali) = (hasil.Pajak, hasil.PajakTermasuk, hasil.Bayar, hasil.Kembali);
+            (raguPajak, raguBayar) = (hasil.RaguPajak, hasil.RaguBayar);
             (raguTanggal, raguToko, raguTotal, totalDihitung) = (hasil.RaguTanggal, hasil.RaguToko, hasil.RaguTotal, hasil.TotalDihitung);
             foreach (var i in hasil.Item) Item.Add(BarisItem.Dari(i.Nama, i.Jumlah, i.HargaSatuan, i.Subtotal, kategoriDefault, i.Ragu));
         }
@@ -100,10 +104,41 @@ public sealed class FormNota : Teramati
     public long? Total { get => total; set { if (Ubah(ref total, value)) { RaguTotal = TotalDihitung = false; BeritahuHitungan(); } } }
     /// <summary>Nota tidak memuat total. Totalnya mengikuti barang sampai pengguna mengisinya sendiri.</summary>
     public bool TotalDihitung { get => totalDihitung; private set => Ubah(ref totalDihitung, value); }
-    public long Penyesuaian { get => penyesuaian; set { if (Ubah(ref penyesuaian, value)) BeritahuHitungan(); } }
+    public long Penyesuaian { get => penyesuaian; set { if (Ubah(ref penyesuaian, value)) { Beritahu(nameof(PenyesuaianLain)); BeritahuHitungan(); } } }
+    long PajakDitambahkan => pajakTermasuk ? 0 : pajak;
+    /// <summary>Diskon, biaya, dan pembulatan: penyesuaian selain pajak.</summary>
+    public long PenyesuaianLain { get => penyesuaian - PajakDitambahkan; set => Penyesuaian = value + PajakDitambahkan; }
+    public long Pajak
+    {
+        get => pajak;
+        set
+        {
+            long lain = PenyesuaianLain;
+            if (!Ubah(ref pajak, value)) return;
+            RaguPajak = false;
+            PenyesuaianLain = lain;
+        }
+    }
+    public bool PajakTermasuk
+    {
+        get => pajakTermasuk;
+        set
+        {
+            long lain = PenyesuaianLain;
+            if (!Ubah(ref pajakTermasuk, value)) return;
+            RaguPajak = false;
+            PenyesuaianLain = lain;
+        }
+    }
+    public long? Bayar { get => bayar; set { if (Ubah(ref bayar, value)) { RaguBayar = false; BeritahuHitungan(); } } }
+    public long? Kembali { get => kembali; set { if (Ubah(ref kembali, value)) { RaguBayar = false; BeritahuHitungan(); } } }
+    /// <summary>Uang bayar dikurangi kembalian sama dengan total, dengan selisih pembulatan di bawah Rp100. Tanpa kembalian yang tertulis, uangnya harus pas.</summary>
+    public bool BayarCocok => bayar is null || total is not null && Math.Abs(bayar.Value - (kembali ?? 0) - total.Value) < 100;
     public bool RaguTanggal { get => raguTanggal; set => Ubah(ref raguTanggal, value); }
     public bool RaguToko { get => raguToko; set => Ubah(ref raguToko, value); }
     public bool RaguTotal { get => raguTotal; set => Ubah(ref raguTotal, value); }
+    public bool RaguPajak { get => raguPajak; set => Ubah(ref raguPajak, value); }
+    public bool RaguBayar { get => raguBayar; set => Ubah(ref raguBayar, value); }
 
     public long JumlahHitungan => Item.Sum(i => i.Subtotal) + penyesuaian;
     public long Selisih => (total ?? 0) - JumlahHitungan;
@@ -136,6 +171,10 @@ public sealed class FormNota : Teramati
         NamaToko = namaToko.Trim(),
         Total = total,
         Penyesuaian = penyesuaian,
+        Pajak = pajak,
+        PajakTermasuk = pajakTermasuk,
+        Bayar = bayar,
+        Kembali = kembali,
         Item = Item.Select(i => new ItemNota { Nama = i.Nama.Trim(), Jumlah = i.Jumlah, HargaSatuan = i.HargaSatuan, Subtotal = i.Subtotal, KategoriId = i.KategoriId }).ToList(),
     };
 
@@ -151,6 +190,10 @@ public sealed class FormNota : Teramati
         Banding("nama_toko", awal.NamaToko, baru.NamaToko);
         Banding("total", T(awal.Total), T(baru.Total));
         Banding("penyesuaian", T(awal.Penyesuaian), T(baru.Penyesuaian));
+        Banding("pajak", T(awal.Pajak), T(baru.Pajak));
+        Banding("pajak_termasuk", awal.PajakTermasuk ? "ya" : "tidak", baru.PajakTermasuk ? "ya" : "tidak");
+        Banding("bayar", T(awal.Bayar), T(baru.Bayar));
+        Banding("kembali", T(awal.Kembali), T(baru.Kembali));
         for (int i = 0; i < Math.Max(awal.Item.Count, baru.Item.Count); i++)
         {
             var a = awal.Item.ElementAtOrDefault(i);
@@ -183,5 +226,6 @@ public sealed class FormNota : Teramati
         Beritahu(nameof(JumlahHitungan));
         Beritahu(nameof(Selisih));
         Beritahu(nameof(TotalCocok));
+        Beritahu(nameof(BayarCocok));
     }
 }

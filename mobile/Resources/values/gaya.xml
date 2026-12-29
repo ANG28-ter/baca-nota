@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <style name="Tema" parent="android:Theme.Material.Light.NoActionBar">
+    <item name="android:colorPrimary">#2446A8</item>
+    <item name="android:colorAccent">#2446A8</item>
+    <item name="android:windowBackground">@color/meja</item>
+    <item name="android:statusBarColor">@color/meja</item>
+    <item name="android:navigationBarColor">@color/kertas</item>
+    <item name="android:windowLightStatusBar">true</item>
+    <item name="android:alertDialogTheme">@style/Dialog</item>
+    <item name="android:datePickerDialogTheme">@style/Dialog</item>
+  </style>
+  <style name="Dialog" parent="android:Theme.Material.Light.Dialog.Alert">
+    <item name="android:colorPrimary">#2446A8</item>
+    <item name="android:colorAccent">#2446A8</item>
+    <item name="android:buttonBarButtonStyle">@style/TombolDialog</item>
+  </style>
+  <style name="TombolDialog" parent="android:Widget.Material.Light.Button.Borderless.Colored">
+    <item name="android:textAllCaps">false</item>
+    <item name="android:textSize">16sp</item>
+  </style>
+  <color name="meja">#E4EAF0</color>
+  <color name="kertas">#FFFFFF</color>
+</resources>

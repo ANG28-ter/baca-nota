@@ -49,6 +49,9 @@ public sealed class PembacaNota(Func<Mat, List<KotakTeks>> ocr, Func<Mat, DateOn
         if (t.Item.Count == 0 || !(t.Cocok || h.Item.Count == 0 || h.TotalDihitung && t.Item.Count > h.Item.Count)) return;
         (h.Item, h.Penyesuaian, h.Total) = (t.Item, t.Potongan, t.Total);
         (h.RaguTotal, h.TotalDihitung) = (true, !t.TotalTertulis);
+        // Pajak tadi dihitung terhadap barang dan total yang baru saja diganti.
+        (h.Pajak, h.PajakTermasuk, h.RaguPajak) = (0, false, false);
+        h.RaguBayar |= h.Bayar - (h.Kembali ?? 0) != h.Total && h.Bayar is not null;
     }
 
     /// <summary>OCR tidak memperbesar gambar sendiri, padahal huruf kecil jauh lebih terbaca setelah diperbesar.</summary>

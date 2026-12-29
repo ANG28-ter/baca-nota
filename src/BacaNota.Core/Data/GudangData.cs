@@ -10,7 +10,7 @@ public sealed record TotalMinggu(DateOnly Senin, long Total);
 /// <summary>Semua akses ke database SQLite. Setiap operasi membuka koneksi sendiri dan menulis dalam transaksi.</summary>
 public sealed class GudangData
 {
-    public const int VersiSkema = 1;
+    public const int VersiSkema = 2;
     public const string NamaPenyesuaian = "Pajak, diskon, dan pembulatan";
     public const string NamaTanpaKategori = "Tanpa kategori";
 
@@ -29,6 +29,7 @@ public sealed class GudangData
             var versi = Convert.ToInt32(Skalar(db, "PRAGMA user_version"));
             if (versi > VersiSkema) throw new InvalidOperationException("Data ini dibuat oleh versi aplikasi yang lebih baru. Perbarui aplikasinya dulu.");
             if (versi == 0) BuatSkema(db);
+            if (versi == 1) KeSkema2(db);
         }
         catch (SqliteException e) when (Rusak(e))
         {
@@ -56,6 +57,10 @@ public sealed class GudangData
                 nama_toko TEXT NOT NULL DEFAULT '',
                 total INTEGER,
                 penyesuaian INTEGER NOT NULL DEFAULT 0,
+                pajak INTEGER NOT NULL DEFAULT 0,
+                pajak_termasuk INTEGER NOT NULL DEFAULT 0,
+                bayar INTEGER,
+                kembali INTEGER,
                 status INTEGER NOT NULL DEFAULT 0,
                 path_foto TEXT,
                 waktu_dibuat TEXT NOT NULL);
@@ -87,6 +92,19 @@ public sealed class GudangData
         tx.Commit();
     }
 
+    static void KeSkema2(SqliteConnection db)
+    {
+        using var tx = db.BeginTransaction();
+        Jalankan(db, """
+            ALTER TABLE nota ADD COLUMN pajak INTEGER NOT NULL DEFAULT 0;
+            ALTER TABLE nota ADD COLUMN pajak_termasuk INTEGER NOT NULL DEFAULT 0;
+            ALTER TABLE nota ADD COLUMN bayar INTEGER;
+            ALTER TABLE nota ADD COLUMN kembali INTEGER;
+            PRAGMA user_version = 2;
+            """);
+        tx.Commit();
+    }
+
     // ---- Nota ----
 
     /// <summary>Mencatat foto yang belum diperiksa. Jika proses baca gagal, nota ini tetap ada dan bisa dicoba lagi.</summary>
@@ -103,16 +121,16 @@ public sealed class GudangData
         (string, object?)[] p =
         [
             ("$id", nota.Id), ("$t", nota.Tanggal?.ToString("yyyy-MM-dd")), ("$n", nota.NamaToko), ("$tot", nota.Total),
-            ("$p", nota.Penyesuaian), ("$s", (int)nota.Status), ("$f", nota.PathFoto), ("$w", Waktu()),
+            ("$p", nota.Penyesuaian), ("$pj", nota.Pajak), ("$pt", nota.PajakTermasuk), ("$b", nota.Bayar), ("$k", nota.Kembali), ("$s", (int)nota.Status), ("$f", nota.PathFoto), ("$w", Waktu()),
         ];
         long id = nota.Id;
         if (id == 0)
             id = Convert.ToInt64(Skalar(db, """
-                INSERT INTO nota(tanggal, nama_toko, total, penyesuaian, status, path_foto, waktu_dibuat)
-                VALUES ($t, $n, $tot, $p, $s, $f, $w) RETURNING id
+                INSERT INTO nota(tanggal, nama_toko, total, penyesuaian, pajak, pajak_termasuk, bayar, kembali, status, path_foto, waktu_dibuat)
+                VALUES ($t, $n, $tot, $p, $pj, $pt, $b, $k, $s, $f, $w) RETURNING id
                 """, p[1..]));
         else
-            Jalankan(db, "UPDATE nota SET tanggal=$t, nama_toko=$n, total=$tot, penyesuaian=$p, status=$s, path_foto=$f WHERE id=$id", p[..^1]);
+            Jalankan(db, "UPDATE nota SET tanggal=$t, nama_toko=$n, total=$tot, penyesuaian=$p, pajak=$pj, pajak_termasuk=$pt, bayar=$b, kembali=$k, status=$s, path_foto=$f WHERE id=$id", p[..^1]);
 
         Jalankan(db, "DELETE FROM item_nota WHERE nota_id=$id", ("$id", id));
         foreach (var i in nota.Item)
@@ -145,7 +163,7 @@ public sealed class GudangData
     {
         using var db = Buka();
         // Nota tanpa tanggal belum diperiksa, jadi ditaruh paling atas.
-        var nota = Baca(db, $"SELECT id, tanggal, nama_toko, total, penyesuaian, status, path_foto, waktu_dibuat FROM nota {syarat} ORDER BY tanggal IS NOT NULL, tanggal DESC, id DESC", r => new Nota
+        var nota = Baca(db, $"SELECT id, tanggal, nama_toko, total, penyesuaian, status, path_foto, waktu_dibuat, pajak, pajak_termasuk, bayar, kembali FROM nota {syarat} ORDER BY tanggal IS NOT NULL, tanggal DESC, id DESC", r => new Nota
         {
             Id = r.GetInt64(0),
             Tanggal = r.IsDBNull(1) ? null : DateOnly.ParseExact(r.GetString(1), "yyyy-MM-dd", CultureInfo.InvariantCulture),
@@ -155,6 +173,10 @@ public sealed class GudangData
             Status = (StatusNota)r.GetInt32(5),
             PathFoto = r.IsDBNull(6) ? null : r.GetString(6),
             WaktuDibuat = DateTime.Parse(r.GetString(7), CultureInfo.InvariantCulture),
+            Pajak = r.GetInt64(8),
+            PajakTermasuk = r.GetBoolean(9),
+            Bayar = r.IsDBNull(10) ? null : r.GetInt64(10),
+            Kembali = r.IsDBNull(11) ? null : r.GetInt64(11),
         }, p);
         var menurutId = nota.ToDictionary(n => n.Id);
         Baca(db, $"SELECT nota_id, nama, jumlah, harga_satuan, subtotal, kategori_id FROM item_nota WHERE nota_id IN (SELECT id FROM nota {syarat}) ORDER BY id", r =>
